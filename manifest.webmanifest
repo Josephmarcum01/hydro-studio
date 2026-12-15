@@ -1,12 +1,12 @@
 {
   "id": "./",
-  "name": "Hydro Studio Elite",
+  "name": "Hydro Studio Elite v9.5",
   "short_name": "Hydro Studio",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#edf2ef",
-  "theme_color": "#183d33",
+  "background_color": "#eef3f0",
+  "theme_color": "#0f352b",
   "icons": [
     {
       "src": "icon-192.png",
@@ -20,6 +20,5 @@
       "type": "image/png",
       "purpose": "any"
     }
-  ],
-  "description": "Offline measurement journal, historical records, equipment and troubleshooting documentation."
+  ]
 }

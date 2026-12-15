@@ -1,3 +1,13 @@
-HYDRO STUDIO ELITE v6
-
-Desktop: open the separate standalone HTML file. For installation as a Progressive Web App, extract this ZIP and serve all files from the same HTTPS origin (localhost also works for desktop testing). Open index.html in Chrome/Edge. On supported Android browsers use Install app or Add to Home screen. The first visit needs connectivity; once the service worker has cached the app it can reopen offline. No cloud synchronization. Do not upload private backups to the host. Browser storage is origin-specific. Export the daily-history JSON and journal JSON separately before switching devices or origins; import each into its matching workspace. Journal photos require IndexedDB. File viewers and some local-file browsers may block storage. Keep backups. No native APK is included.
+HYDRO STUDIO ELITE v9.5 — COMMANDER 5-GAL RESERVOIR & GH FLORA SERIES 3-PART DOSING ENGINE
+=========================================================================================
+New in v9.5:
+- Project Source Commander 5-Gallon Tote Working Fill Volume Dropdown:
+  * Half-gallon steps from 1.0 gal (3.79 L) up to 4.5 gal (17.03 L), defaulting to 3.5 gal (13.25 L) working volume.
+  * Synced across Section 02 / Reservoir (Daily Log) and Crop Diagnostics, and automatically populates Midday Reservoir Volume (L).
+- Official General Hydroponics Flora Series 3-Part Feed Program (FloraMicro, FloraGro, FloraBloom):
+  * Full 12-week + Flush schedule across Light Feed, Medium Feed, and Aggressive Feed.
+  * Displays exact mL required for your selected working fill volume, target EC range (mS/cm), PPM (500 scale), and Total Nitrogen (ppm).
+- Diagnostic Remediation & Top-Up Calculator + AI Vision Integration:
+  * Calculates exact mL of FloraMicro, FloraGro, and FloraBloom (or dilution volume if over-EC), exact mL of GH pH Down / pH Up, and canopy PPFD light dimmer/hanging-height adjustments.
+  * Automatically passes all reservoir volume, GH Flora schedule targets, and PPFD/DLI/Leaf Temp readings into AI Vision photo/video analysis.
+- Bumped Service Worker cache to hydro-studio-elite-9-5.
