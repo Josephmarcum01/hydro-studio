@@ -20,5 +20,6 @@
       "type": "image/png",
       "purpose": "any"
     }
-  ]
+  ],
+  "description": "Offline measurement journal, historical records, equipment and troubleshooting documentation."
 }
