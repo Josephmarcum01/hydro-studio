@@ -1,0 +1,64 @@
+/* Hydro Studio Elite v11.1 — Print & 14-Week Summary Stylesheet */
+/* =========================================================================
+       PRINT STYLESHEET (DAILY SHEET & 14-WEEK SUMMARY)
+       ========================================================================= */
+    #weekly-print { display: none; }
+    @page { size: letter landscape; margin: 0.25in; }
+    @media print {
+      body { background: #fff; font-size: 8px; padding: 0; }
+      header, .history, .no-print, .summary, .drift-banner, .navstrip, .elite-panel, #diagnostic { display: none !important; }
+      #sheet[hidden] { display: block !important; }
+      main {
+        margin: 0;
+        padding: 0;
+        max-width: none;
+        box-shadow: none;
+        border: 0;
+        border-radius: 0;
+      }
+      .top { padding-bottom: 3px; }
+      h1 { font-size: 16px; }
+      .sub { font-size: 8px; }
+      .meta { margin: 4px 0; gap: 5px; }
+      .meta label { font-size: 8px; }
+      .meta input, .meta select {
+        padding: 1px;
+        margin: 0;
+        font-size: 8px;
+        min-height: 12px;
+        border: 0;
+        border-bottom: 1px solid #aaa;
+      }
+      .grid { grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 5px; }
+      .section { margin-bottom: 5px; border-radius: 0; break-inside: avoid; }
+      .bar {
+        padding: 2px 5px;
+        font-size: 9px;
+        background: #e3ede6 !important;
+        color: #173b31 !important;
+        border-bottom: 1px solid #9aafa2;
+      }
+      table { font-size: 8px; }
+      th, td { padding: 1px 2px; border-color: #aebdb5; }
+      th { font-size: 7.5px; }
+      td input, td select, td textarea { font-size: 8px; padding: 0; min-height: 11px; line-height: 12px; }
+      td output { line-height: 12px; }
+      .tablewrap { overflow: visible; }
+      .irrig { min-width: 0; }
+      .irrig th:last-child { width: 12%; }
+      .irrig th:first-child { width: 9%; }
+      .notes { padding: 3px; gap: 3px; grid-template-columns: 1fr 1fr 1fr; }
+      .notes label { font-size: 7.5px; }
+      .notes input, .notes textarea { font-size: 8px; padding: 1px; min-height: 13px; margin: 0; }
+      .notes textarea { height: 22px; resize: none; }
+      .note, .footer { font-size: 7px; padding: 2px 3px; }
+      .print-weekly #sheet { display: none !important; }
+      .print-weekly #weekly-print[hidden] { display: block !important; }
+      body:not(.print-weekly) #weekly-print { display: none !important; }
+      .print-weekly #weekly-print table { table-layout: auto; }
+      .print-weekly #weekly-print th:first-child { width: 6%; }
+      .print-weekly #weekly-print th:nth-child(2) { width: 24%; }
+      .print-weekly #weekly-print td, .print-weekly #weekly-print th { padding: 4px; font-size: 9px; }
+      .print-weekly #weekly-print h1 { font-size: 20px; }
+      * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    }

@@ -1,6 +1,5 @@
-HYDRO STUDIO ELITE v9.8 — LEAF VPD REFERENCE CHART & DLI CALCULATOR
-===================================================================
-- Added interactive DimLux-style Leaf VPD Reference Chart directly inside Section 01 / Environment (toggle via 📊 VPD Chart).
-- Color-coded growth stage zones: Propagation/Early Veg (0.4–0.8 kPa), Late Veg/Early Flower (0.8–1.2 kPa), Mid/Late Flower (1.2–1.6 kPa), and Danger Zone (<0.4 or >1.6 kPa).
-- Selectable leaf-to-room temperature offset (0°F, 2°F, 3°F, or 5°F), automatic live position highlighting from your Section 01 entries, one-tap Reference target filling, and a Calculate DLI button.
-- Service Worker cache: hydro-studio-elite-9-8-vpd.
+HYDRO STUDIO ELITE v12.1 — UPGRADED v10.7 COMMAND CENTER + MODULAR ES ARCHITECTURE
+=================================================================================
+- Preserves the v10.7 Dark Botanical Command Center layout (collapsible left sidebar, quick navstrip with Records dropdown, and Welcome Command Hub).
+- Upgraded with a live 4-card Telemetry & Tent Status Strip on the Home Hub, glowing emerald rail indicators, glassmorphic sticky header, and a mobile bottom thumb dock.
+- Built on the static-verified 9-module ES architecture (js/state, js/engines, js/ui, js/reporting).
