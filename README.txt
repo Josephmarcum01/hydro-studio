@@ -1,5 +1,6 @@
-HYDRO STUDIO ELITE v12.1 — UPGRADED v10.7 COMMAND CENTER + MODULAR ES ARCHITECTURE
-=================================================================================
-- Preserves the v10.7 Dark Botanical Command Center layout (collapsible left sidebar, quick navstrip with Records dropdown, and Welcome Command Hub).
-- Upgraded with a live 4-card Telemetry & Tent Status Strip on the Home Hub, glowing emerald rail indicators, glassmorphic sticky header, and a mobile bottom thumb dock.
-- Built on the static-verified 9-module ES architecture (js/state, js/engines, js/ui, js/reporting).
+HYDRO STUDIO ELITE v10.7 — DARK BOTANICAL COMMAND CENTER & RECORDS DROPDOWN
+===========================================================================
+- Dark Slate & Botanical Emerald Command Center shell with collapsible left sidebar.
+- Centered Welcome Command Hub with 3x3+1 quick-action launcher tiles.
+- Consolidated 'Records & Logs' dropdown selector for Continuous Grow History, Observation Review, and Photo & Equipment Journal.
+- Includes full Executive Grow Ticker, 4-Digit EC Converter with overwrite protection, Fast Check-In (<60s), Crop Diagnostics, and Strain Encyclopedia.

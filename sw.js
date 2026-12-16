@@ -1,21 +1,5 @@
-const CACHE = 'hydro-studio-elite-12-1-v107-upgraded';
-const ASSETS = [
-  './index.html',
-  './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png',
-  './styles/theme.css',
-  './styles/print.css',
-  './js/app.js',
-  './js/state/store.js',
-  './js/state/journal-db.js',
-  './js/engines/calculations.js',
-  './js/engines/diagnostics.js',
-  './js/ui/command-hub.js',
-  './js/ui/daily-sheet.js',
-  './js/ui/strains-ui.js',
-  './js/reporting/exporters.js'
-];
+const CACHE = 'hydro-studio-elite-10-7-command-hub';
+const ASSETS = ['./index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(
