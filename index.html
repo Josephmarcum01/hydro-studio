@@ -1868,7 +1868,7 @@
     <div style="display:flex;align-items:center;gap:12px;">
       <button type="button" id="btn-toggle-sidebar" onclick="toggleCommandSidebar()" aria-label="Toggle navigation sidebar" title="Toggle Left Navigation Sidebar" style="min-height:36px;padding:4px 10px;font-size:16px;">☰</button>
       <div>
-        <strong>HYDRO STUDIO / 10.7 · Dark Comfort</strong>
+        <strong>HYDRO STUDIO / 10.7 · Linked Edition</strong>
         <small>ELITE EDITION &middot; Continuous Grow Cycle Command Center &amp; Agronomic Diagnostic Engine</small>
       </div>
     </div>
@@ -2893,6 +2893,10 @@
           <input id="fast-res-ec-mid" type="text" inputmode="decimal" placeholder="e.g. 1.75" oninput="syncFromFastField('res-ec-mid', this.value)" />
         </div>
         <div class="fast-field">
+          <label for="fast-ev0-scope"><span>🌿 Target Plant / Group</span><span class="prov-badge prov-measured">Ev 1</span></label>
+          <select id="fast-ev0-scope" onchange="syncFastEvent0('scope', this.value)"></select>
+        </div>
+        <div class="fast-field">
           <label for="fast-ev0-inMl"><span>🚿 Feed Input (mL)</span><span class="prov-badge prov-measured">Ev 1</span></label>
           <input id="fast-ev0-inMl" type="text" inputmode="decimal" placeholder="e.g. 1200" oninput="syncFastEvent0('inMl', this.value)" />
         </div>
@@ -3696,6 +3700,7 @@
         if (el) el.value = rec.fields[fid] ?? '';
       }
       const ev0 = rec.events[0] || blankEvent();
+      if ($('fast-ev0-scope')) $('fast-ev0-scope').innerHTML = buildScopeOptionsHtml(ev0.scope ?? '');
       for (const k of ['inMl', 'outMl', 'outPh', 'outEc']) {
         const el = $('fast-ev0-' + k);
         if (el) el.value = ev0[k] ?? '';
@@ -3715,14 +3720,15 @@
       if (!rec) return;
       if (!rec.events.length) rec.events.push(blankEvent());
       rec.events[0][key] = val;
-      if (!rec.events[0].scope.trim() && String(val).trim() !== '') {
+      if (key !== 'scope' && !rec.events[0].scope.trim() && String(val).trim() !== '') {
         rec.events[0].scope = 'All Plants';
         rec.events[0].phase = rec.events[0].phase || 'Daily Feed';
       }
       const rowInp = document.querySelector(`[data-row="0"][data-key="${key}"]`);
       if (rowInp) rowInp.value = val;
-      const scopeInp = document.querySelector(`[data-row="0"][data-key="scope"]`);
-      if (scopeInp) scopeInp.value = rec.events[0].scope;
+      const scopeSel = document.querySelector(`[data-row="0"][data-key="scope"]`);
+      if (scopeSel) scopeSel.innerHTML = buildScopeOptionsHtml(rec.events[0].scope);
+      if ($('fast-ev0-scope')) $('fast-ev0-scope').innerHTML = buildScopeOptionsHtml(rec.events[0].scope);
       calculate();
       save();
     }
@@ -3935,14 +3941,66 @@
       transferEcToDailyLog(false);
     }
 
+    function buildScopeOptionsHtml(currentVal = '') {
+      const cur = String(currentVal ?? '').trim();
+      const zoneMap = {};
+      if (typeof TENT_ZONES !== 'undefined') {
+        for (const z of TENT_ZONES) {
+          const sv = rec?.fields?.[z.key] ?? '';
+          if (['0', '1', '2', '3'].includes(sv)) zoneMap[Number(sv)] = z.short;
+        }
+      }
+      const plantOpts = [0, 1, 2, 3].map(i => {
+        const pName = (rec?.fields?.['name-' + i] || '').trim() || `Plant ${i + 1}`;
+        const padTag = zoneMap[i] ? ` · ${zoneMap[i]}` : '';
+        const isSel = cur.toLowerCase() === pName.toLowerCase() || cur.toLowerCase() === `slot ${i + 1}` || cur.toLowerCase() === `plant ${i + 1}`;
+        return `<option value="${esc(pName)}" ${isSel ? 'selected' : ''}>🌿 S${i + 1}: ${esc(pName)}${esc(padTag)}</option>`;
+      });
+
+      const isAll = cur.toLowerCase() === 'all plants';
+      const isBatch = cur.toLowerCase() === 'reservoir / batch';
+      const standardMatches = isAll || isBatch || [0, 1, 2, 3].some(i => {
+        const pName = (rec?.fields?.['name-' + i] || '').trim() || `Plant ${i + 1}`;
+        return cur.toLowerCase() === pName.toLowerCase() || cur.toLowerCase() === `slot ${i + 1}` || cur.toLowerCase() === `plant ${i + 1}`;
+      });
+      const customOpt = (cur && !standardMatches)
+        ? `<option value="${esc(cur)}" selected>📌 ${esc(cur)}</option>`
+        : '';
+
+      return `
+        <option value="" ${cur === '' ? 'selected' : ''}>— Select Plant / Group —</option>
+        ${plantOpts.join('')}
+        <option value="All Plants" ${isAll ? 'selected' : ''}>⛺ All Plants (Zone Total)</option>
+        <option value="Reservoir / Batch" ${isBatch ? 'selected' : ''}>🪣 Reservoir / Batch Mix</option>
+        ${customOpt}
+      `;
+    }
+
+    function refreshAllScopeDropdowns() {
+      document.querySelectorAll('select[data-key="scope"]').forEach(sel => {
+        const rowIdx = Number(sel.dataset.row);
+        const curVal = rec?.events?.[rowIdx]?.scope ?? sel.value;
+        sel.innerHTML = buildScopeOptionsHtml(curVal);
+      });
+      const fastScope = $('fast-ev0-scope');
+      if (fastScope && rec?.events?.[0]) {
+        fastScope.innerHTML = buildScopeOptionsHtml(rec.events[0].scope ?? '');
+      }
+    }
+
     function renderEvents() {
       const header = ['Event', 'Time', 'Plant / group', 'Input mL', 'Input pH', 'Input EC', 'Input PPM', 'Temp °F', 'Runoff mL', 'Runoff %', 'Runoff pH', 'Runoff EC', 'Runoff PPM', 'Notes'];
       const cols = ['phase', 'time', 'scope', 'inMl', 'inPh', 'inEc', 'inPpm', 'solTemp', 'outMl', 'pct', 'outPh', 'outEc', 'outPpm', 'notes'];
       $('irr').innerHTML = '<thead><tr>' + header.map(h => `<th>${h}</th>`).join('') + '<th class="no-print">Del.</th></tr></thead><tbody>' +
-        rec.events.map((r, i) => '<tr>' + cols.map(k => ['inPpm', 'pct', 'outPpm'].includes(k)
-          ? `<td class="calc"><output id="e-${i}-${k}">—</output></td>`
-          : `<td><input aria-label="Event ${i + 1} ${k}" data-row="${i}" data-key="${k}" type="text" ${['phase', 'time', 'scope', 'notes'].includes(k) ? '' : 'inputmode="decimal" class="numeric"'} value="${esc(r[k])}"></td>`
-        ).join('') + `<td class="no-print"><button type="button" data-remove="${i}" aria-label="Delete event ${i + 1}">×</button></td></tr>`).join('') +
+        rec.events.map((r, i) => '<tr>' + cols.map(k => {
+          if (['inPpm', 'pct', 'outPpm'].includes(k)) {
+            return `<td class="calc"><output id="e-${i}-${k}">—</output></td>`;
+          }
+          if (k === 'scope') {
+            return `<td><select aria-label="Event ${i + 1} Plant or Group" data-row="${i}" data-key="scope" style="width:100%;min-width:138px;min-height:28px;padding:2px 4px;border-radius:5px;font-weight:700;font-size:11.5px;cursor:pointer;">${buildScopeOptionsHtml(r[k])}</select></td>`;
+          }
+          return `<td><input aria-label="Event ${i + 1} ${k}" data-row="${i}" data-key="${k}" type="text" ${['phase', 'time', 'notes'].includes(k) ? '' : 'inputmode="decimal" class="numeric"'} value="${esc(r[k])}"></td>`;
+        }).join('') + `<td class="no-print"><button type="button" data-remove="${i}" aria-label="Delete event ${i + 1}">×</button></td></tr>`).join('') +
         '</tbody><tfoot><tr><td colspan="3">Recorded totals / EC avg</td>' +
         ['in', 'inph', 'inec', 'inppm', 'temp', 'out', 'pct', 'outph', 'outec', 'outppm', 'coverage'].map(k => `<td><output id="t-${k}">—</output></td>`).join('') +
         '<td class="no-print"></td></tr></tfoot>';
@@ -4283,14 +4341,41 @@
       if (!$('journal').hidden) $('j-date').value = db.active;
     }
 
-    $('sheet').addEventListener('input', e => {
+    function handleSheetMutation(e) {
       const t = e.target;
-      if (t.dataset.field) { rec.fields[t.dataset.field] = t.value; if (t.dataset.field === 'env-vpd-mid') rec.fields['env-vpd-mid__prov'] = 'measured'; }
-      else if (t.dataset.row !== undefined) rec.events[Number(t.dataset.row)][t.dataset.key] = t.value;
+      if (t.dataset.field) {
+        const prevVal = rec.fields[t.dataset.field] ?? '';
+        rec.fields[t.dataset.field] = t.value;
+        if (t.dataset.field === 'env-vpd-mid') rec.fields['env-vpd-mid__prov'] = 'measured';
+        // If a plant cultivar name (name-0..name-3) changed, keep linked Block 05 events & dropdowns in sync!
+        if (/^name-[0-3]$/.test(t.dataset.field)) {
+          const newName = t.value.trim();
+          if (prevVal.trim() && newName && prevVal.trim().toLowerCase() !== newName.toLowerCase()) {
+            rec.events.forEach(ev => {
+              if ((ev.scope || '').trim().toLowerCase() === prevVal.trim().toLowerCase()) {
+                ev.scope = newName;
+              }
+            });
+          }
+          refreshAllScopeDropdowns();
+          if (typeof populateDiagPlantDropdown === 'function') populateDiagPlantDropdown();
+          if (typeof renderTentFootprints === 'function') renderTentFootprints();
+        }
+      }
+      else if (t.dataset.row !== undefined) {
+        rec.events[Number(t.dataset.row)][t.dataset.key] = t.value;
+        if (t.dataset.row === '0' && t.dataset.key === 'scope' && $('fast-ev0-scope')) {
+          $('fast-ev0-scope').value = t.value;
+        }
+      }
       else if (['week', 'area', 'scale', 'customScale'].includes(t.id)) rec.fields[t.id] = t.value;
       else return;
       calculate();
       save();
+    }
+    $('sheet').addEventListener('input', handleSheetMutation);
+    $('sheet').addEventListener('change', e => {
+      if (e.target && e.target.dataset && e.target.dataset.key === 'scope') handleSheetMutation(e);
     });
 
     $('scale').addEventListener('change', e => { rec.fields.scale = e.target.value; calculate(); save(); });
@@ -5739,6 +5824,41 @@
         ? `<div style="margin-top:5px;color:var(--warn-ink);font-weight:700;">⚠️ EC Stacking Guardrail: ${noRunoffStreak} consecutive irrigation days without recorded runoff—include a 15–20% runoff flush event today to prevent salt lock.</div>`
         : '';
 
+      // Synthesize linked Block 05 fertigation & runoff telemetry per plant slot
+      const rankedLinked = HydroEngines.executive.rankCultivarPerformance(rec.fields, rec.events, getActiveTentModel());
+      const linkedRowsHtml = [0, 1, 2, 3].map(idx => {
+        const pName = (rec.fields['name-' + idx] || '').trim() || `Plant ${idx + 1}`;
+        const matched = (rec.events || []).filter(ev => {
+          const sc = (ev.scope || '').trim().toLowerCase();
+          return sc && (sc === pName.toLowerCase() || sc === `slot ${idx + 1}` || sc === `plant ${idx + 1}`);
+        });
+        if (!matched.length) return '';
+        let inSum = 0, outSum = 0, lastOutPh = null, lastOutEc = null, lastDelta = null;
+        matched.forEach(ev => {
+          const a = num(ev.inMl), b = num(ev.outMl), oph = num(ev.outPh), iec = num(ev.inEc), oec = num(ev.outEc);
+          if (a !== null) inSum += a;
+          if (b !== null) outSum += b;
+          if (oph !== null) lastOutPh = oph;
+          if (oec !== null) lastOutEc = oec;
+          if (iec !== null && oec !== null) lastDelta = oec - iec;
+        });
+        const rPct = (inSum > 0 && outSum > 0) ? ` (${Math.round((outSum / inSum) * 100)}%)` : '';
+        return `<span style="display:inline-flex;align-items:center;gap:5px;background:#13252f;border:1px solid #274656;border-radius:6px;padding:3px 8px;font-size:11px;">
+          <strong>S${idx + 1} ${esc(pName)}:</strong>
+          <span class="mono">${inSum > 0 ? inSum + '→' + outSum + 'mL' + rPct : 'Linked'}</span>
+          ${lastOutPh !== null ? `<span class="mono">· pH ${lastOutPh.toFixed(2)}</span>` : ''}
+          ${lastOutEc !== null ? `<span class="mono">· EC ${lastOutEc.toFixed(2)}${lastDelta !== null ? ' (' + (lastDelta >= 0 ? '+' : '') + lastDelta.toFixed(2) + ')' : ''}</span>` : ''}
+          <button type="button" onclick="triageStrainInDiagnostics('${esc(pName)}')" style="min-height:20px;padding:0 5px;font-size:10px;" title="Open ${esc(pName)} in Crop Diagnostics">🩺</button>
+        </span>`;
+      }).filter(Boolean).join('');
+
+      const linkedStripHtml = linkedRowsHtml
+        ? `<div style="margin-top:7px;padding-top:6px;border-top:1px dashed #274656;">
+            <div style="font-size:10.5px;font-weight:700;color:var(--calc-ink);margin-bottom:4px;">🔗 Linked Block 05 Plant Telemetry (Synced to Diagnostics &amp; Executive Ticker):</div>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;">${linkedRowsHtml}</div>
+          </div>`
+        : '';
+
       if (pill) pill.textContent = posture;
       card.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;">
@@ -5747,6 +5867,7 @@
         </div>
         <div>${guidance}</div>
         ${stackAlert}
+        ${linkedStripHtml}
       `;
       return { posture, refDryback, avgPre, avgPost, noRunoffStreak };
     }
@@ -9147,6 +9268,7 @@ Matching dates/IDs will be updated while keeping non-conflicting local items.`))
           </div>`;
         }).join('');
       }
+      if (typeof refreshAllScopeDropdowns === 'function') refreshAllScopeDropdowns();
     }
 
     loadSavedApiKey();
