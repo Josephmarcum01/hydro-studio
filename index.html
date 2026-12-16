@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Hydro Studio" />
   <meta name="theme-color" content="#183d33" />
-  <title>Hydroponic | Hydro Studio 9.5 — Continuous Grow Cycle Journal & Agronomic Diagnostic Engine — Elite &amp; Crop Diagnostic Suite</title>
+  <title>Hydroponic | Hydro Studio 9.8 — Continuous Grow Cycle Journal & Agronomic Diagnostic Engine — Elite &amp; Crop Diagnostic Suite</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <style>
@@ -39,7 +39,7 @@
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    [hidden] { display: none !important; }
+    [hidden], .hidden { display: none !important; }
 
     body {
       margin: 0;
@@ -1108,6 +1108,60 @@
       border-radius: 5px;
     }
 
+
+    /* =========================================================================
+       INTERACTIVE LEAF VPD REFERENCE MATRIX (DIMLUX STYLE)
+       ========================================================================= */
+    .vpd-matrix-wrap {
+      padding: 10px 12px;
+      background: #f8fbf9;
+      border-top: 1px solid var(--line);
+    }
+    .vpd-matrix-table {
+      width: 100%;
+      min-width: 720px;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+    .vpd-matrix-table th, .vpd-matrix-table td {
+      border: 1px solid rgba(15, 53, 43, 0.16);
+      padding: 3px 2px;
+      text-align: center !important;
+      font-weight: 600;
+    }
+    .vpd-matrix-table th {
+      background: #174538;
+      color: #fff;
+      font-size: 10px;
+    }
+    .vpd-matrix-table td.vpd-temp-col {
+      background: #e6f0ec;
+      color: var(--ink);
+      font-weight: 800;
+    }
+    .vpd-z-danger { background: #f8c6c8; color: #7f1d1d; }
+    .vpd-z-veg    { background: #bce3b8; color: #14532d; }
+    .vpd-z-early  { background: #9ecae8; color: #1e3a8a; }
+    .vpd-z-late   { background: #c5b4e3; color: #3b0764; }
+    .vpd-cell-btn {
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .vpd-cell-btn:hover {
+      outline: 2px solid #0f352b;
+      z-index: 2;
+      position: relative;
+    }
+    .vpd-cell-active {
+      outline: 2.5px solid #09221b !important;
+      box-shadow: inset 0 0 0 1.5px #fff;
+      font-weight: 900 !important;
+      position: relative;
+      z-index: 3;
+    }
+
     /* =========================================================================
        MOBILE / ANDROID RESPONSIVE BREAKPOINTS
        ========================================================================= */
@@ -1200,7 +1254,7 @@
   <!-- TOP EXECUTIVE BAR -->
   <header>
     <div>
-      <strong>HYDRO STUDIO / 09.5</strong>
+      <strong>HYDRO STUDIO / 09.8</strong>
       <small>ELITE EDITION &middot; Continuous Grow Cycle Journal &amp; Agronomic Diagnostic Engine</small>
     </div>
     <div class="tools">
@@ -1628,7 +1682,8 @@
 
         <div class="diag-box" style="border:1.5px solid #24594a;">
           <div class="bar">
-            <span>STEP 4 / AI Vision Photo &amp; Video Walkthrough Diagnosis (Optional · Requires Gemini API Key)</span>
+            <span>STEP 4 / Bulk Picture Load &amp; Multi-Reference AI Vision Diagnosis (Gemini API)</span>
+            <span id="diag-photo-count-badge" class="mono" style="font-size:11px;">0 / 16 photos</span>
           </div>
           <div class="diag-pad">
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
@@ -1643,35 +1698,66 @@
               </select>
             </div>
 
-            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
-              <button type="button" onclick="triggerDiagPicker('diag-photo-cam-input')" style="background:var(--wash);">📷 Take Photo</button>
-              <button type="button" onclick="triggerDiagPicker('diag-photo-input')">🖼️ Browse / Upload Photo</button>
-              <button type="button" onclick="triggerDiagPicker('diag-video-cam-input')" style="background:var(--wash);">🎥 Record Video</button>
-              <button type="button" onclick="triggerDiagPicker('diag-video-input')">📁 Browse / Upload Video</button>
+            <!-- BULK PICTURE DROPZONE & MULTI-SOURCE UPLOADER -->
+            <div id="diag-bulk-dropzone"
+              ondragover="event.preventDefault();this.style.borderColor='#10b981';this.style.background='#e6f4ed';"
+              ondragleave="this.style.borderColor='#7fb39c';this.style.background='var(--wash)';"
+              ondrop="handleDiagBulkDrop(event)"
+              style="border:2px dashed #7fb39c;border-radius:10px;background:var(--wash);padding:12px;margin-bottom:10px;text-align:center;transition:all 0.15s ease;">
+              <div style="font-weight:700;color:var(--ink);font-size:13px;margin-bottom:4px;">
+                📥 Bulk Picture Load (Up to 16 Photos per Diagnostic Session)
+              </div>
+              <div class="sub" style="font-size:11.5px;margin-bottom:9px;">
+                Drag &amp; drop a batch of plant photos here, select multiple files at once, load an entire photo folder, or snap angles with your camera.
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:7px;justify-content:center;align-items:center;">
+                <button type="button" class="primary" onclick="triggerDiagPicker('diag-photo-input')">🖼️ Bulk Select Photos (Multi-File)</button>
+                <button type="button" onclick="triggerDiagPicker('diag-folder-input')" style="background:#fff;">📂 Load Photo Folder</button>
+                <button type="button" onclick="triggerDiagPicker('diag-photo-cam-input')" style="background:#fff;">📷 + Snap Camera Angle</button>
+                <button type="button" onclick="triggerDiagPicker('diag-video-input')" style="background:#fff;">🎥 Upload Video</button>
+              </div>
 
+              <input type="file" id="diag-photo-input" accept="image/*" multiple style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;" onchange="handleDiagMediaSelect(event, 'image')" />
+              <input type="file" id="diag-folder-input" accept="image/*" webkitdirectory directory multiple style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;" onchange="handleDiagMediaSelect(event, 'image')" />
               <input type="file" id="diag-photo-cam-input" accept="image/*" capture="environment" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;" onchange="handleDiagMediaSelect(event, 'image')" />
-              <input type="file" id="diag-photo-input" accept="*/*" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;" onchange="handleDiagMediaSelect(event, 'image')" />
               <input type="file" id="diag-video-cam-input" accept="video/*" capture="environment" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;" onchange="handleDiagMediaSelect(event, 'video')" />
-              <input type="file" id="diag-video-input" accept="*/*" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;" onchange="handleDiagMediaSelect(event, 'video')" />
-
-              <button type="button" id="btn-run-ai-vision" class="primary" onclick="analyzeMediaWithAI()" disabled>
-                🤖 Analyze Media + Telemetry with AI
-              </button>
-              <button type="button" id="btn-clear-diag-photo" hidden onclick="clearDiagMedia()" style="font-size:12px;">✕ Clear Media</button>
+              <input type="file" id="diag-video-input" accept="video/*" style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;" onchange="handleDiagMediaSelect(event, 'video')" />
             </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:#fafcfb;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12px;">
+              <strong style="color:var(--ink);">📚 Multi-Reference Sources:</strong>
+              <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-weight:600;">
+                <input type="checkbox" id="ref-use-web" checked style="width:15px;height:15px;accent-color:var(--ink);" />
+                <span>🌐 Live Agronomy &amp; Extension Web Search</span>
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-weight:600;">
+                <input type="checkbox" id="ref-use-history" checked style="width:15px;height:15px;accent-color:var(--ink);" />
+                <span>📈 7-Day Telemetry Trend + Prior Journal Photos</span>
+              </label>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
+              <button type="button" id="btn-run-ai-vision" class="primary" onclick="analyzeMediaWithAI()" disabled style="flex:1;min-width:230px;">
+                🤖 Evaluate &amp; Diagnose All Bulk Uploads + Multi-References
+              </button>
+              <button type="button" id="btn-clear-diag-photo" hidden onclick="clearDiagMedia()" style="font-size:12px;">✕ Clear Bulk Batch</button>
+            </div>
+
+            <!-- BULK PHOTO THUMBNAIL GALLERY WITH PER-PHOTO ANGLE TAGS & NOTES -->
+            <div id="diag-multi-photo-grid" hidden style="display:grid;grid-template-columns:repeat(auto-fill, minmax(145px, 1fr));gap:8px;margin-bottom:10px;"></div>
 
             <div id="diag-photo-preview-wrap" hidden style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:#fafcfb;border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;">
               <img id="diag-photo-preview" alt="Plant symptom preview" hidden style="width:96px;height:96px;object-fit:cover;border-radius:6px;border:1px solid var(--line);" />
               <video id="diag-video-preview" controls playsinline muted hidden style="width:180px;max-height:110px;border-radius:6px;border:1px solid var(--line);background:#000;"></video>
               <div style="flex:1;min-width:180px;font-size:12px;">
                 <strong id="diag-photo-meta" style="color:var(--ink);">Media ready</strong>
-                <div id="diag-media-sub" class="sub">Supports close-up leaf/root photos (compressed to &le;1024px) or short canopy/underside video walkthroughs (Photos up to 50 MB · Videos up to 500 MB). Sent directly to Gemini Vision alongside your selected plant's live telemetry.</div>
+                <div id="diag-media-sub" class="sub">Upload up to 16 photos in bulk (whole canopy, upper new shoots, lower fan leaves, leaf undersides, stems, roots, or multiple plants) — AI Vision evaluates every single uploaded photo together with your telemetry and references.</div>
               </div>
             </div>
 
             <label style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--ink);margin:6px 0 8px 0;cursor:pointer;">
               <input type="checkbox" id="ai-autosave-journal" checked style="width:16px;height:16px;accent-color:var(--ink);" />
-              <span>💾 Auto-archive photo/video + full AI diagnosis to <strong>Photo &amp; Equipment Journal</strong> (linked to active date)</span>
+              <span>💾 Auto-archive entire bulk photo batch + full AI health &amp; diagnostic report to <strong>Photo &amp; Equipment Journal</strong></span>
             </label>
 
             <div id="ai-vision-status" class="sub" role="status"></div>
@@ -1905,7 +1991,7 @@
         <h1>Daily measurement log</h1>
         <div class="sub">Environmental readings &middot; water quality &middot; substrate references &middot; inspection</div>
       </div>
-      <div class="sub">v9.5 / continuous grow record</div>
+      <div class="sub">v9.8 / continuous grow record</div>
     </div>
 
     <div class="meta">
@@ -1966,8 +2052,49 @@
 
     <div class="grid">
       <section class="section">
-        <div class="bar">01 / Environment <button type="button" id="vpdcalc" class="no-print">Calculate VPD from measured temperatures</button></div>
+        <div class="bar">
+          <span>01 / Environment</span>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;" class="no-print">
+            <button type="button" id="vpdcalc">Calculate VPD</button>
+            <button type="button" id="dlicalc" onclick="calculateDliFromPpfd()" title="Calculate DLI (mol/m²/d) from PPFD and photoperiod">Calculate DLI</button>
+            <button type="button" id="togglevpdchart" onclick="toggleVpdReferenceChart()" style="background:#d1fae5;color:#065f46;font-weight:700;">📊 VPD Chart</button>
+          </div>
+        </div>
         <div class="tablewrap"><table id="env"></table></div>
+        <div id="vpd-ref-panel" class="vpd-matrix-wrap no-print" hidden>
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <div>
+              <strong style="color:var(--ink);font-size:12.5px;">🌡️ Recommended Leaf VPD Chart (kPa)</strong>
+              <div class="sub" style="font-size:11px;">Tap any cell to copy Temp, RH &amp; VPD to <strong>Reference</strong> &middot; Your active log readings are outlined in black.</div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              <label style="font-size:11px;font-weight:700;color:var(--ink);">Leaf Cooler Than Room By:
+                <select id="vpd-leaf-offset" onchange="renderVpdReferenceChart()" style="min-height:28px;padding:2px 6px;border:1px solid #9eb5a8;border-radius:6px;background:#fff;font-weight:700;font-size:11.5px;">
+                  <option value="0">0 °F (Leaf = Air Temp)</option>
+                  <option value="2">2 °F (≈ 1.1 °C · LED Avg)</option>
+                  <option value="3">3 °F (≈ 1.7 °C)</option>
+                  <option value="5" selected>5 °F (≈ 2.8 °C · DimLux Std)</option>
+                </select>
+              </label>
+              <label style="font-size:11px;font-weight:700;color:var(--ink);">Photoperiod (for DLI):
+                <select id="env-photoperiod-hours" style="min-height:28px;padding:2px 6px;border:1px solid #9eb5a8;border-radius:6px;background:#fff;font-weight:700;font-size:11.5px;">
+                  <option value="18" selected>18h (Veg)</option>
+                  <option value="12">12h (Flower)</option>
+                  <option value="20">20h (Auto)</option>
+                  <option value="24">24h (Continuous)</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;font-size:11px;font-weight:700;">
+            <span class="vpd-z-veg" style="padding:2px 8px;border-radius:5px;border:1px solid rgba(0,0,0,0.12);">Propagation / Early Veg: 0.4–0.8 kPa</span>
+            <span class="vpd-z-early" style="padding:2px 8px;border-radius:5px;border:1px solid rgba(0,0,0,0.12);">Late Veg / Early Flower: 0.8–1.2 kPa</span>
+            <span class="vpd-z-late" style="padding:2px 8px;border-radius:5px;border:1px solid rgba(0,0,0,0.12);">Mid / Late Flower: 1.2–1.6 kPa</span>
+            <span class="vpd-z-danger" style="padding:2px 8px;border-radius:5px;border:1px solid rgba(0,0,0,0.12);">Danger Zone: &lt;0.4 or &gt;1.6 kPa</span>
+          </div>
+          <div id="vpd-live-status-pill" style="margin-bottom:8px;font-size:11.5px;"></div>
+          <div class="tablewrap" id="vpd-matrix-container"></div>
+        </div>
       </section>
       <section class="section">
         <div class="bar">
@@ -2332,7 +2459,126 @@
 
       latestTelemetry = { midPh: latestOutPh ?? midPh, ecDelta: delta, midVpd, midTemp };
       evaluateDriftAlerts();
+      if (typeof renderVpdReferenceChart === 'function') renderVpdReferenceChart();
       draw(active);
+    }
+
+
+    // =========================================================================
+    // INTERACTIVE DIMLUX LEAF VPD REFERENCE CHART & DLI CALCULATOR
+    // =========================================================================
+    const VPD_CHART_TEMPS_C = [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35];
+    const VPD_CHART_RHS = [90, 85, 80, 75, 70, 65, 60, 55, 50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0];
+
+    function toggleVpdReferenceChart() {
+      const panel = $('vpd-ref-panel');
+      if (!panel) return;
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden) renderVpdReferenceChart();
+    }
+
+    function calculateDliFromPpfd() {
+      if (!rec) return;
+      const hours = parseFloat($('env-photoperiod-hours')?.value || '18') || 18;
+      let n = 0, skipped = 0;
+      for (const slot of ['target', ...slots]) {
+        const ppfd = num(rec.fields['env-ppfd-' + slot]);
+        if (ppfd === null || ppfd < 0) { skipped++; continue; }
+        const dli = (ppfd * hours * 3600) / 1000000;
+        rec.fields['env-dli-' + slot] = dli.toFixed(2);
+        n++;
+      }
+      if (n) { render(); save(); }
+      setStatus(`DLI (${hours}h photoperiod): ${n} calculated; ${skipped} blank PPFD column(s) skipped.`);
+    }
+
+    function applyVpdPresetToReference(tempF, rh, vpdVal, offsetF) {
+      if (!rec) return;
+      rec.fields['env-temp-target'] = String(tempF);
+      rec.fields['env-rh-target'] = String(rh);
+      rec.fields['env-leaf-target'] = String(+(tempF - offsetF).toFixed(1));
+      rec.fields['env-vpd-target'] = vpdVal.toFixed(2);
+      render();
+      save();
+      setStatus(`Applied VPD chart target (${tempF}°F Air, ${rh}% RH, ${(tempF - offsetF).toFixed(1)}°F Leaf → ${vpdVal.toFixed(2)} kPa) to Reference column.`);
+    }
+
+    function renderVpdReferenceChart() {
+      const container = $('vpd-matrix-container');
+      const panel = $('vpd-ref-panel');
+      if (!container || !panel || panel.hidden) return;
+
+      const offsetF = parseFloat($('vpd-leaf-offset')?.value ?? '5');
+      const offsetC = offsetF * 5 / 9;
+      const satC = c => 0.61078 * Math.exp((17.27 * c) / (c + 237.3));
+
+      // Detect active slot readings to highlight matching row/col on the chart
+      const activeMarkers = [];
+      for (const sl of ['target', ...slots]) {
+        const tF = num(rec?.fields?.['env-temp-' + sl]);
+        const h = num(rec?.fields?.['env-rh-' + sl]);
+        const lF = num(rec?.fields?.['env-leaf-' + sl]);
+        const vLogged = num(rec?.fields?.['env-vpd-' + sl]);
+        if (tF !== null && h !== null) {
+          const effLeafF = lF !== null ? lF : (tF - offsetF);
+          const calcV = measuredVpd(tF, h, effLeafF);
+          activeMarkers.push({
+            slot: sl === 'target' ? 'Reference' : (sl === 'on' ? 'On +1h' : (sl === 'mid' ? 'Midday' : 'Off +1h')),
+            tF,
+            h,
+            lF: effLeafF,
+            vpd: vLogged !== null ? vLogged : calcV
+          });
+        }
+      }
+
+      const statusPill = $('vpd-live-status-pill');
+      if (statusPill) {
+        if (activeMarkers.length) {
+          statusPill.innerHTML = activeMarkers.map(m => {
+            const v = m.vpd;
+            let zoneLabel = 'Danger Zone (<0.4 or >1.6 kPa)', cls = 'vpd-z-danger';
+            if (v >= 0.4 && v < 0.8) { zoneLabel = 'Propagation / Early Veg (0.4–0.8 kPa)'; cls = 'vpd-z-veg'; }
+            else if (v >= 0.8 && v < 1.2) { zoneLabel = 'Late Veg / Early Flower (0.8–1.2 kPa)'; cls = 'vpd-z-early'; }
+            else if (v >= 1.2 && v <= 1.6) { zoneLabel = 'Mid / Late Flower (1.2–1.6 kPa)'; cls = 'vpd-z-late'; }
+            return `<span class="${cls}" style="display:inline-block;padding:3px 9px;border-radius:6px;margin:2px 6px 2px 0;border:1px solid rgba(0,0,0,0.18);">
+              <strong>${esc(m.slot)}:</strong> ${m.tF.toFixed(1)}°F Air / ${m.lF.toFixed(1)}°F Leaf / ${m.h.toFixed(0)}% RH → <strong>${v !== null ? v.toFixed(2) + ' kPa' : '—'}</strong> (${zoneLabel})
+            </span>`;
+          }).join('');
+        } else {
+          statusPill.innerHTML = `<span class="sub">Enter Air Temp (°F) and RH (%) in Section 01 above to highlight your live tent position on the chart.</span>`;
+        }
+      }
+
+      // Snap active markers to nearest C row and nearest 5% RH column for visual outline
+      const snappedSet = new Set(activeMarkers.map(m => {
+        const cExact = (m.tF - 32) * 5 / 9;
+        const nearC = VPD_CHART_TEMPS_C.reduce((best, c) => Math.abs(c - cExact) < Math.abs(best - cExact) ? c : best, VPD_CHART_TEMPS_C[0]);
+        const nearRh = VPD_CHART_RHS.reduce((best, r) => Math.abs(r - m.h) < Math.abs(best - m.h) ? r : best, VPD_CHART_RHS[0]);
+        return `${nearC}:${nearRh}`;
+      }));
+
+      let html = '<table class="vpd-matrix-table"><thead><tr><th>°C</th><th>°F</th>' +
+        VPD_CHART_RHS.map(rh => `<th>${rh}%</th>`).join('') +
+        '</tr></thead><tbody>';
+
+      for (const c of VPD_CHART_TEMPS_C) {
+        const fExact = c * 9 / 5 + 32;
+        const fDisp = Math.round(fExact);
+        html += `<tr><td class="vpd-temp-col">${c}</td><td class="vpd-temp-col">${fDisp}</td>`;
+        for (const rh of VPD_CHART_RHS) {
+          const vpd = satC(c - offsetC) - satC(c) * (rh / 100);
+          let cls = 'vpd-z-danger';
+          if (vpd >= 0.40 && vpd < 0.80) cls = 'vpd-z-veg';
+          else if (vpd >= 0.80 && vpd < 1.20) cls = 'vpd-z-early';
+          else if (vpd >= 1.20 && vpd <= 1.60) cls = 'vpd-z-late';
+          const isHit = snappedSet.has(`${c}:${rh}`);
+          html += `<td class="${cls} vpd-cell-btn ${isHit ? 'vpd-cell-active' : ''}" onclick="applyVpdPresetToReference(${fDisp}, ${rh}, ${vpd.toFixed(2)}, ${offsetF})" title="Air ${fDisp}°F (${c}°C) · Leaf ${(fDisp - offsetF).toFixed(0)}°F · RH ${rh}% → ${vpd.toFixed(2)} kPa (Click to set as Reference)">${vpd.toFixed(2)}</td>`;
+        }
+        html += '</tr>';
+      }
+      html += '</tbody></table>';
+      container.innerHTML = html;
     }
 
     function evaluateDriftAlerts() {
@@ -3953,17 +4199,27 @@
     });
 
     // =========================================================================
-    // AI VISION PHOTO & VIDEO DIAGNOSIS (Direct Client-Side Gemini Multimodal API)
+    // MULTI-PHOTO & MULTI-REFERENCE AI VISION DIAGNOSIS (v9.6)
     // =========================================================================
     const API_KEY_STORAGE = 'hydro-studio-gemini-key-v1';
+    const MAX_BULK_PHOTOS = 16;
+    const PHOTO_ANGLE_PRESETS = [
+      'Whole Plant / Canopy Overview',
+      'Upper New Growth / Top Cola',
+      'Middle Canopy / Mid-Tier Leaf',
+      'Lower / Older Fan Leaf',
+      'Leaf Underside (60x / Pests)',
+      'Main Stem / Petiole Color',
+      'Root Zone / Rockwool Block',
+      'Flower / Bract / Trichome Close-Up'
+    ];
+
+    let diagPhotoItems = []; // Array<{ id, name, angle, dataUrl, base64, mime, width, height }>
     let diagMediaKind = null; // 'image' | 'video'
-    let diagMediaBase64 = null;
-    let diagMediaMime = 'image/jpeg';
     let diagVideoFile = null;
     let diagVideoObjectUrl = null;
     let lastAiDiagnosisSummary = '';
     let lastAiFullDiagnosis = '';
-    let lastAiMediaDataUrl = '';
     let lastAiSavedEntryId = null;
 
     function loadSavedApiKey() {
@@ -3988,7 +4244,7 @@
       inp.click();
     }
 
-    function compressImageForAI(file) {
+    function compressImageForAI(file, maxDim = 960) {
       return new Promise((resolve, reject) => {
         const isImgType = file && (file.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif|bmp)$/i.test(file.name || ''));
         if (!isImgType) {
@@ -4001,7 +4257,7 @@
           const img = new Image();
           img.onerror = () => reject(Error('Invalid image data.'));
           img.onload = () => {
-            const maxDim = 1024;
+            /* adaptive maxDim */
             let w = img.width, h = img.height;
             if (w > maxDim || h > maxDim) {
               if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
@@ -4035,23 +4291,122 @@
       });
     }
 
+    function updateDiagPhotoAngle(idx, newAngle) {
+      if (diagPhotoItems[idx]) {
+        diagPhotoItems[idx].angle = newAngle;
+      }
+    }
+
+    function removeDiagPhotoItem(idx) {
+      diagPhotoItems.splice(idx, 1);
+      if (diagPhotoItems.length === 0) {
+        diagMediaKind = null;
+      }
+      renderDiagMultiPhotoGrid();
+    }
+
+    function renderDiagMultiPhotoGrid() {
+      const grid = $('diag-multi-photo-grid');
+      const countBadge = $('diag-photo-count-badge');
+      if (countBadge) countBadge.textContent = `${diagPhotoItems.length} / ${MAX_BULK_PHOTOS} photos`;
+      if (!grid) return;
+
+      if (!diagPhotoItems.length) {
+        grid.hidden = true;
+        grid.innerHTML = '';
+        if (!diagVideoFile) {
+          $('btn-clear-diag-photo').hidden = true;
+          $('btn-run-ai-vision').disabled = true;
+        }
+        return;
+      }
+
+      grid.hidden = false;
+      $('btn-clear-diag-photo').hidden = false;
+      $('btn-run-ai-vision').disabled = false;
+
+      grid.innerHTML = diagPhotoItems.map((item, idx) => `
+        <div style="background:#fff;border:1px solid var(--line-strong);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:5px;position:relative;">
+          <div style="position:relative;">
+            <img src="${esc(item.dataUrl)}" alt="Photo ${idx + 1}" style="width:100%;height:88px;object-fit:cover;border-radius:6px;display:block;" />
+            <span class="mono" style="position:absolute;top:4px;left:4px;background:rgba(15,53,43,0.88);color:#fff;font-size:10px;padding:1px 6px;border-radius:999px;font-weight:700;">#${idx + 1}</span>
+            <button type="button" onclick="removeDiagPhotoItem(${idx})" title="Remove photo #${idx + 1}" style="position:absolute;top:4px;right:4px;min-height:22px;padding:0 6px;font-size:11px;background:rgba(255,255,255,0.92);border-radius:999px;">×</button>
+          </div>
+          <div class="sub" style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${esc(item.name)}">${esc(item.name)}</div>
+          <select aria-label="Angle label for photo ${idx + 1}" onchange="updateDiagPhotoAngle(${idx}, this.value)" style="width:100%;min-height:28px;font-size:11px;font-weight:700;padding:2px 4px;border:1px solid #9eb5a8;border-radius:5px;background:var(--wash);color:var(--ink);">
+            ${PHOTO_ANGLE_PRESETS.map(p => `<option value="${esc(p)}" ${item.angle === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}
+          </select>
+        </div>
+      `).join('');
+    }
+
+    async function processBulkImageFiles(rawFileList) {
+      const imageFiles = Array.from(rawFileList || []).filter(f =>
+        f && (f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif|bmp)$/i.test(f.name || ''))
+      );
+      if (!imageFiles.length) {
+        display('ai-vision-status', '⚠️ No valid image files (JPEG, PNG, WebP) found in selection.');
+        return;
+      }
+      if (diagVideoFile) {
+        if (diagVideoObjectUrl) { URL.revokeObjectURL(diagVideoObjectUrl); diagVideoObjectUrl = null; }
+        diagVideoFile = null;
+        $('diag-video-preview').hidden = true;
+        $('diag-photo-preview-wrap').hidden = true;
+      }
+      const remainingSlots = Math.max(0, MAX_BULK_PHOTOS - diagPhotoItems.length);
+      if (remainingSlots === 0) {
+        display('ai-vision-status', `⚠️ Maximum ${MAX_BULK_PHOTOS} photos per bulk batch reached. Remove one or clear batch to add more.`);
+        return;
+      }
+      const batch = imageFiles.slice(0, remainingSlots);
+      const skippedCount = imageFiles.length - batch.length;
+      const targetDim = (diagPhotoItems.length + batch.length) > 6 ? 840 : 960;
+
+      for (let i = 0; i < batch.length; i++) {
+        display('ai-vision-status', `⏳ Bulk loading & optimizing photo ${i + 1} of ${batch.length}...`);
+        const f = batch[i];
+        const res = await compressImageForAI(f, targetDim);
+        const defaultAngle = PHOTO_ANGLE_PRESETS[diagPhotoItems.length % PHOTO_ANGLE_PRESETS.length];
+        diagPhotoItems.push({
+          id: Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2, 7),
+          name: f.name,
+          angle: defaultAngle,
+          dataUrl: res.dataUrl,
+          base64: res.base64,
+          mime: res.mime,
+          width: res.width,
+          height: res.height
+        });
+      }
+      diagMediaKind = 'image';
+      renderDiagMultiPhotoGrid();
+      const skipNote = skippedCount > 0 ? ` (${skippedCount} extra file(s) skipped at ${MAX_BULK_PHOTOS}-photo limit)` : '';
+      display('ai-vision-status', `✅ Bulk batch ready: ${diagPhotoItems.length} photo(s) loaded${skipNote}. Adjust any angle tags below or tap "🤖 Evaluate & Diagnose All Bulk Uploads".`);
+    }
+
+    async function handleDiagBulkDrop(e) {
+      e.preventDefault();
+      const dz = $('diag-bulk-dropzone');
+      if (dz) { dz.style.borderColor = '#7fb39c'; dz.style.background = 'var(--wash)'; }
+      if (e.dataTransfer?.files?.length) {
+        try {
+          await processBulkImageFiles(e.dataTransfer.files);
+        } catch (err) {
+          display('ai-vision-status', '⚠️ ' + err.message);
+        }
+      }
+    }
+
     async function handleDiagMediaSelect(e, kind) {
-      const file = e.target.files[0];
-      if (!file) return;
-      clearDiagMedia(false);
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
       try {
         if (kind === 'image') {
-          display('ai-vision-status', 'Optimizing photo for mobile vision analysis...');
-          const res = await compressImageForAI(file);
-          diagMediaKind = 'image';
-          diagMediaBase64 = res.base64;
-          diagMediaMime = res.mime;
-          $('diag-photo-preview').src = res.dataUrl;
-          $('diag-photo-preview').hidden = false;
-          $('diag-video-preview').hidden = true;
-          $('diag-photo-meta').textContent = `Photo: ${file.name} (${res.width}×${res.height}px optimized)`;
-          $('diag-media-sub').textContent = 'Compressed to ≤1024px JPEG. Ready for AI Vision analysis.';
+          await processBulkImageFiles(files);
         } else {
+          const file = files[0];
+          clearDiagMedia(false);
           const isVidType = file && (file.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|avi|3gp|m4v)$/i.test(file.name || ''));
           if (!isVidType) {
             throw Error('Selected file is not a supported video (MP4, MOV, WebM).');
@@ -4072,19 +4427,19 @@
           $('diag-media-sub').textContent = file.size <= 15 * 1024 * 1024
             ? 'Direct fast upload (≤15 MB). Tip: pan slowly across upper colas, lower fan leaves, and leaf undersides.'
             : 'Large video (>15 MB): will upload via Gemini Files API automatically.';
+          $('diag-photo-preview-wrap').hidden = false;
+          $('btn-clear-diag-photo').hidden = false;
+          $('btn-run-ai-vision').disabled = false;
+          display('ai-vision-status', 'Video walkthrough loaded. Ready for multi-reference AI Vision analysis.');
         }
-        $('diag-photo-preview-wrap').hidden = false;
-        $('btn-clear-diag-photo').hidden = false;
-        $('btn-run-ai-vision').disabled = false;
-        display('ai-vision-status', `${kind === 'video' ? 'Video walkthrough' : 'Photo'} loaded. Ready for AI Vision analysis.`);
       } catch (err) {
         display('ai-vision-status', '⚠️ ' + err.message);
       }
     }
 
     function clearDiagMedia(resetInputs = true) {
+      diagPhotoItems = [];
       diagMediaKind = null;
-      diagMediaBase64 = null;
       diagVideoFile = null;
       if (diagVideoObjectUrl) {
         URL.revokeObjectURL(diagVideoObjectUrl);
@@ -4093,9 +4448,11 @@
       if (resetInputs) {
         if ($('diag-photo-cam-input')) $('diag-photo-cam-input').value = '';
         if ($('diag-photo-input')) $('diag-photo-input').value = '';
+        if ($('diag-folder-input')) $('diag-folder-input').value = '';
         if ($('diag-video-cam-input')) $('diag-video-cam-input').value = '';
         if ($('diag-video-input')) $('diag-video-input').value = '';
       }
+      renderDiagMultiPhotoGrid();
       $('diag-photo-preview').hidden = true;
       $('diag-video-preview').hidden = true;
       $('diag-video-preview').removeAttribute('src');
@@ -4135,7 +4492,6 @@
       if (!uploadResp.ok) throw Error(fileMeta?.error?.message || `Video upload failed (HTTP ${uploadResp.status})`);
 
       let fileInfo = fileMeta.file;
-      // Poll until video processing state becomes ACTIVE
       for (let attempt = 0; attempt < 25; attempt++) {
         if (fileInfo.state === 'ACTIVE') return fileInfo;
         if (fileInfo.state === 'FAILED') throw Error('Gemini video processing failed.');
@@ -4146,6 +4502,53 @@
       throw Error('Video processing timed out. Try a shorter 10–20 second clip.');
     }
 
+    async function gatherMultiReferenceContext(plantCtx) {
+      const refs = [];
+      // Reference 1: 7-day historical telemetry trend for this plant & reservoir
+      const sortedDates = Object.keys(db.records).filter(d => d <= db.active).sort().slice(-7);
+      if (sortedDates.length > 1) {
+        const trendRows = sortedDates.map(d => {
+          const f = db.records[d].fields || {};
+          const ph = f['res-ph-mid'] || '—';
+          const ec = f['res-ec-mid'] || '—';
+          const vpd = f['env-vpd-mid'] || '—';
+          const temp = f['env-temp-mid'] || '—';
+          const slotEc = plantCtx.slotIdx !== undefined ? (f[`sub-ec-${plantCtx.slotIdx}`] || '') : '';
+          return `${d}: pH=${ph}, EC=${ec}${slotEc ? ', PoreEC=' + slotEc : ''}, Temp=${temp}°F, VPD=${vpd}`;
+        });
+        refs.push(`REFERENCE SOURCE A — 7-Day Historical Telemetry Trajectory:\n  ${trendRows.join('\n  ')}`);
+      }
+
+      // Reference 2: Prior saved journal observations & baseline photos for this plant
+      const priorMediaParts = [];
+      try {
+        const allJ = (await journalEntries()).sort((a, b) => b.date.localeCompare(a.date));
+        const matchingJ = allJ.filter(e =>
+          e.subject.toLowerCase().includes(plantCtx.shortName.toLowerCase()) ||
+          (plantCtx.slotIdx !== undefined && e.subject.toLowerCase().includes(`slot ${plantCtx.slotIdx + 1}`))
+        ).slice(0, 3);
+
+        if (matchingJ.length) {
+          const jLines = matchingJ.map(e => `- [${e.date} | ${e.type}] ${e.title}: ${e.notes.slice(0, 220).replace(/\s+/g, ' ')}`);
+          refs.push(`REFERENCE SOURCE B — Prior Saved Journal History for ${plantCtx.shortName}:\n  ${jLines.join('\n  ')}`);
+
+          // Attach up to 2 prior baseline photos from journal so Gemini can compare progression over time!
+          for (const prevEntry of matchingJ) {
+            if (prevEntry.photo && photoPattern.test(prevEntry.photo) && priorMediaParts.length < 2) {
+              const [meta, b64] = prevEntry.photo.split(',');
+              const mime = meta.replace('data:', '').replace(';base64', '');
+              priorMediaParts.push({
+                label: `PRIOR BASELINE REFERENCE PHOTO (${prevEntry.date} — ${prevEntry.title})`,
+                part: { inline_data: { mime_type: mime, data: b64 } }
+              });
+            }
+          }
+        }
+      } catch (e) {}
+
+      return { textBlock: refs.join('\n\n'), priorMediaParts };
+    }
+
     async function analyzeMediaWithAI() {
       const apiKey = ($('gemini-api-key').value || '').trim();
       if (!apiKey) {
@@ -4153,8 +4556,8 @@
         $('gemini-api-key').focus();
         return;
       }
-      if (!diagMediaKind) {
-        display('ai-vision-status', '⚠️ Take or upload a plant photo or video clip first.');
+      if (diagMediaKind !== 'video' && diagPhotoItems.length === 0) {
+        display('ai-vision-status', '⚠️ Take or upload at least 1 plant photo (or video clip) first.');
         return;
       }
       if (!navigator.onLine) {
@@ -4175,10 +4578,8 @@
       const selectedSyms = [...diagSyms].join(', ') || 'none selected';
       const ruleBasedTop = activeDiagResult ? activeDiagResult.name : 'None';
       const primaryModel = $('gemini-model-select').value || 'gemini-3.5-flash-lite';
-
-      const mediaIntro = diagMediaKind === 'video'
-        ? 'Analyze the attached canopy/plant video walkthrough (noting spatial progression from lower older fan leaves to upper new shoots, leaf posture/turgor, airflow movement, and any visible pests/mildew/bud rot) together with the grower\'s live telemetry:'
-        : 'Analyze the attached plant photo together with the grower\'s live telemetry:';
+      const useWebRef = Boolean($('ref-use-web')?.checked);
+      const useHistoryRef = Boolean($('ref-use-history')?.checked);
 
       const tentSpecs = getTentSpecSummary();
       const dosingInfo = computeExactRemediationDosing();
@@ -4187,72 +4588,95 @@
       const dliVal = rec?.fields?.['env-dli-mid'] || 'not logged';
       const leafTempVal = rec?.fields?.['env-leaf-mid'] || 'not logged';
       const co2Val = rec?.fields?.['env-co2-mid'] || 'not logged';
+      const matchedStrain = plantCtx.val !== 'all' ? findMatchingStrain(plantCtx.shortName) : null;
+
+      let histRef = { textBlock: '', priorMediaParts: [] };
+      if (useHistoryRef) {
+        display('ai-vision-status', '⏳ Gathering 7-day telemetry & prior journal photo references...');
+        histRef = await gatherMultiReferenceContext(plantCtx);
+      }
+
+      const angleManifest = diagMediaKind === 'video'
+        ? 'Attached media: 1 canopy/plant video walkthrough.'
+        : `Attached current inspection photos of ONE plant (${diagPhotoItems.length} angle(s)):\n` +
+          diagPhotoItems.map((it, idx) => `  - Current Photo #${idx + 1}: ${it.angle} (${it.name})`).join('\n');
+
       const promptText = [
         'You are an expert commercial cannabis & hydroponic plant pathologist and agronomist.',
-        mediaIntro,
-        `- Reservoir Hardware & Working Fill Volume: Project Source Commander 5-Gal Tote filled to ${ghSt.gal.toFixed(1)} US gal (${ghSt.liters} Liters)`,
-        `- Nutrient Program: General Hydroponics Flora Series 3-Part (${ghSt.strengthLabel} · ${ghSt.weekLabel})`,
-        `- GH Flora Fresh Mix Target for ${ghSt.gal.toFixed(1)} gal: FloraMicro ${ghSt.microMl} mL (${ghSt.perGal.micro} ml/gal) + FloraGro ${ghSt.groMl} mL (${ghSt.perGal.gro} ml/gal) + FloraBloom ${ghSt.bloomMl} mL (${ghSt.perGal.bloom} ml/gal) | Target EC: ${ghSt.ecMin.toFixed(1)}–${ghSt.ecMax.toFixed(1)} mS/cm (${ghSt.ppm500} PPM 500-scale, ${ghSt.nPpm} ppm N)`,
-        `- Current Reservoir EC: ${dosingInfo.curEc.toFixed(2)} mS/cm | Pre-Calculated Tank Correction: ${dosingInfo.ecAction.replace(/<[^>]+>/g, '')}`,
-        `- Current Reservoir pH: ${ph} | Pre-Calculated pH Correction: ${dosingInfo.phAction.replace(/<[^>]+>/g, '')}`,
-        `- Canopy Lighting & Climate: Midday PPFD = ${ppfdVal} µmol/m²/s | DLI = ${dliVal} mol/m²/d | Leaf Temp = ${leafTempVal} °F | Air Temp = ${temp} °F | VPD = ${vpd} kPa | CO2 = ${co2Val} ppm`,
-        `- Active Grow Tent Footprint: ${tentSpecs.label} (${tentSpecs.dimensions}, ${tentSpecs.sqft} sq ft, ${tentSpecs.spacingNote})`,
-        `- Full Tent Layout Map: ${tentSpecs.fullMapString}`,
-        `- Target Plant / Cultivar: ${plantCtx.label}`,
-        (() => {
-          const st = plantCtx.val !== 'all' ? findMatchingStrain(plantCtx.shortName) : null;
-          return st ? `- Recognized Strain Encyclopedia Profile: ${st.name} (${st.lineage} | ${st.type} | Flower: ${st.flower} | Stretch: ${st.stretch} | Target EC/pH: ${st.ec} | Terpenes: ${st.terps.join(', ')})` : '';
-        })(),
-        plantCtx.tentPosition ? `- Target Plant Physical Position in Tent: ${plantCtx.tentPosition}` : '',
-        `- Growing Medium: ${medium}`,
-        `- Growth Stage: ${stage}`,
-        `- Active Root/Runoff pH: ${ph}`,
-        `- EC Delta (Runoff - Input): ${ecDelta} mS/cm`,
-        `- Canopy VPD: ${vpd} kPa`,
-        `- Canopy Temp: ${temp} °F`,
-        `- Canopy Zone Reported: ${diagLoc}`,
-        `- Grower Checked Symptoms: ${selectedSyms}`,
-        `- Rule-Based Gatekeeper Top Match: ${ruleBasedTop}`,
+        `Perform a MULTI-ANGLE, MULTI-REFERENCE diagnosis for ONE target plant: ${plantCtx.label}.`,
+        'Compare all attached current inspection angles (e.g., upper new growth vs. lower older fan leaves vs. leaf undersides/stems/roots) AND cross-reference against all agronomic reference sources below:',
         '',
-        'Provide a concise, practical, field-ready diagnosis structured into 4 short sections:',
-        '1. Visual & Telemetry Assessment (what you observe across the leaves/canopy and whether pH/EC lockout or VPD explains it)',
-        '2. Primary Diagnosis & Top Differential (ranked likelihood)',
-        '3. Exact Reservoir & Lighting Action Protocol (give exact mL of GH pH Down/Up and exact mL of FloraMicro, FloraGro, and FloraBloom for the ' + ghSt.gal.toFixed(1) + '-gallon tote, plus exact LED dimmer % or hanging height adjustment if light intensity is too high or too low)',
-        '4. Verification Check (what to inspect with a loupe, root check, or runoff/pH re-test over the next 3-5 days)'
-      ].join('\n');
+        angleManifest,
+        histRef.priorMediaParts.length ? `Attached historical baseline photos (${histRef.priorMediaParts.length}) from earlier dates for progression comparison.` : '',
+        '',
+        'REFERENCE SOURCE 1 — Live Reservoir, Lighting & Tent Telemetry:',
+        `- Reservoir Hardware & Fill: Project Source Commander 5-Gal Tote filled to ${ghSt.gal.toFixed(1)} US gal (${ghSt.liters} Liters)`,
+        `- Nutrient Program: General Hydroponics Flora Series 3-Part (${ghSt.strengthLabel} · ${ghSt.weekLabel})`,
+        `- GH Flora Fresh Mix Target (${ghSt.gal.toFixed(1)} gal): FloraMicro ${ghSt.microMl} mL + FloraGro ${ghSt.groMl} mL + FloraBloom ${ghSt.bloomMl} mL | Target EC: ${ghSt.ecMin.toFixed(1)}–${ghSt.ecMax.toFixed(1)} mS/cm (${ghSt.ppm500} PPM)`,
+        `- Current Tank EC: ${dosingInfo.curEc.toFixed(2)} mS/cm | Pre-Calculated EC Action: ${dosingInfo.ecAction.replace(/<[^>]+>/g, '')}`,
+        `- Active Root/Runoff pH: ${ph} | EC Delta (Out-In): ${ecDelta} mS/cm | Pre-Calculated pH Action: ${dosingInfo.phAction.replace(/<[^>]+>/g, '')}`,
+        `- Canopy Climate & Light: Midday PPFD=${ppfdVal} µmol/m²/s | DLI=${dliVal} | Leaf Temp=${leafTempVal}°F | Air Temp=${temp}°F | VPD=${vpd} kPa | CO2=${co2Val} ppm`,
+        `- Tent Footprint: ${tentSpecs.label} (${tentSpecs.dimensions}, ${tentSpecs.spacingNote})`,
+        plantCtx.tentPosition ? `- Target Plant Tent Position: ${plantCtx.tentPosition}` : '',
+        `- Medium: ${medium} | Growth Stage: ${stage} | Reported Zone: ${diagLoc} | Checked Symptoms: ${selectedSyms}`,
+        '',
+        matchedStrain
+          ? `REFERENCE SOURCE 2 — Cultivar Agronomy Profile (${matchedStrain.name}):\n  Lineage: ${matchedStrain.lineage} | Type: ${matchedStrain.type} | Flower: ${matchedStrain.flower} | Stretch: ${matchedStrain.stretch} | Target EC/pH: ${matchedStrain.ec} | Terps: ${matchedStrain.terps.join(', ')}\n  Cultivar Notes: ${matchedStrain.notes}`
+          : 'REFERENCE SOURCE 2 — Cultivar Agronomy Profile: No custom cultivar match (use general hydro/cannabis agronomic standards).',
+        '',
+        `REFERENCE SOURCE 3 — Deterministic Rule-Based Gatekeeper Match: ${ruleBasedTop}`,
+        histRef.textBlock ? '\n' + histRef.textBlock : '',
+        '',
+        `IMPORTANT BULK EVALUATION REQUIREMENT: You have been provided ${diagMediaKind === 'video' ? '1 video walkthrough' : diagPhotoItems.length + ' bulk-uploaded photos'}. You MUST inspect and account for EVERY SINGLE uploaded photo (#1 through #${diagPhotoItems.length}) in your evaluation—do not skip any image.`,
+        'Provide a thorough, field-ready plant health & diagnostic evaluation structured into 6 clear sections:',
+        '1. Overall Plant Health & Vigor Score (rate overall canopy health 1–10, turgor, chlorophyll density, internodal spacing, and flower/vegetative vigor across the entire bulk photo set)',
+        '2. Photo-by-Photo Bulk Audit (briefly list what each uploaded photo #1..#N reveals across upper shoots, mid/lower leaves, undersides, stems, and roots, noting consistency or localized hotspots)',
+        '3. Multi-Reference Cross-Check (reconcile all bulk visual findings against pH/EC lockout bounds, 7-day telemetry drift, cultivar genetics, prior baseline photos, and extension pathology references)',
+        '4. Primary Diagnosis & Ranked Differentials (with confidence % and why competing deficiencies, toxicities, pests, or pathogens are ruled out)',
+        '5. Exact Reservoir & Lighting Action Protocol (exact mL of GH pH Down/Up, exact mL of FloraMicro/FloraGro/FloraBloom for the ' + ghSt.gal.toFixed(1) + '-gal tote, and exact LED dimmer/height adjustment)',
+        '6. 72-Hour Verification Check (what to re-test or re-photograph across these angles over the next 3 days)'
+      ].filter(Boolean).join('\n');
 
       try {
-        let mediaPart = null;
-        if (diagMediaKind === 'image') {
-          display('ai-vision-status', '⏳ Analyzing photo + root-zone telemetry with Gemini Vision...');
-          mediaPart = { inline_data: { mime_type: diagMediaMime, data: diagMediaBase64 } };
-        } else {
+        const contentParts = [{ text: promptText }];
+
+        if (diagMediaKind === 'video') {
           if (diagVideoFile.size <= 15 * 1024 * 1024) {
-            display('ai-vision-status', '⏳ Encoding & analyzing video walkthrough with Gemini Vision...');
+            display('ai-vision-status', '⏳ Encoding & analyzing video walkthrough + multi-references...');
             const vidData = await readVideoAsBase64(diagVideoFile);
-            mediaPart = { inline_data: { mime_type: vidData.mime, data: vidData.base64 } };
+            contentParts.push({ inline_data: { mime_type: vidData.mime, data: vidData.base64 } });
           } else {
             display('ai-vision-status', '⏳ Uploading video to Gemini Files API & processing frames...');
             const uploaded = await uploadVideoToGeminiFilesAPI(diagVideoFile, apiKey);
-            mediaPart = { file_data: { mime_type: uploaded.mimeType || diagMediaMime, file_uri: uploaded.uri } };
+            contentParts.push({ file_data: { mime_type: uploaded.mimeType || diagMediaMime, file_uri: uploaded.uri } });
           }
+        } else {
+          display('ai-vision-status', `⏳ Analyzing ${diagPhotoItems.length} photo angle(s) + ${useWebRef ? 'web & ' : ''}telemetry references...`);
+          diagPhotoItems.forEach((item, idx) => {
+            contentParts.push({ text: `[Current Plant Photo #${idx + 1} — ${item.angle}]` });
+            contentParts.push({ inline_data: { mime_type: item.mime, data: item.base64 } });
+          });
         }
 
-        const callGeminiModel = async (targetModel) => {
+        // Append historical baseline photos if present
+        histRef.priorMediaParts.forEach(pm => {
+          contentParts.push({ text: `[${pm.label}]` });
+          contentParts.push(pm.part);
+        });
+
+        const callGeminiModel = async (targetModel, enableSearch) => {
           const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const genCfg = { temperature: 0.25, maxOutputTokens: 4096 };
+          const payload = {
+            contents: [{ parts: contentParts }],
+            generationConfig: { temperature: 0.25, maxOutputTokens: 4096 }
+          };
+          if (enableSearch) {
+            payload.tools = [{ google_search: {} }];
+          }
           const resp = await fetch(endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: promptText },
-                  mediaPart
-                ]
-              }],
-              generationConfig: genCfg
-            })
+            body: JSON.stringify(payload)
           });
           const data = await resp.json();
           if (!resp.ok) {
@@ -4263,94 +4687,92 @@
           return data;
         };
 
-        // Build automatic fallback chain of free-tier models if the chosen model hits a 503 high-demand spike
         const fallbackPool = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen'];
         const modelsToTry = [primaryModel, ...fallbackPool.filter(m => m !== primaryModel)];
 
-        let data = null, candidate = null, rawText = '', usedModel = primaryModel, lastErr = null;
+        let data = null, candidate = null, rawText = '', usedModel = primaryModel, webSources = [];
         for (let idx = 0; idx < modelsToTry.length; idx++) {
           const m = modelsToTry[idx];
           usedModel = m;
           if (idx > 0) {
-            display('ai-vision-status', `⏳ High demand on previous model — auto-switching to ${m}...`);
+            display('ai-vision-status', `⏳ Switching to ${m}...`);
             await new Promise(r => setTimeout(r, 900));
           }
           try {
-            data = await callGeminiModel(m);
+            data = await callGeminiModel(m, useWebRef);
             candidate = data?.candidates?.[0];
             rawText = candidate?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join('\n').trim();
+            const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+            webSources = [...new Set(chunks.map(c => c?.web?.title).filter(Boolean))].slice(0, 4);
             if (rawText) break;
           } catch (err) {
-            lastErr = err;
-            const isTransient = err.status === 503 || err.status === 429 || /high demand|overloaded|temporarily unavailable|try again/i.test(err.message);
-            if (!isTransient || idx === modelsToTry.length - 1) {
-              throw err;
+            // If free-tier API key rejects google_search grounding, retry same model immediately without search tool
+            if (useWebRef && (err.status === 429 || err.status === 400 || /quota|billing|grounding|search|not supported|limit/i.test(err.message))) {
+              display('ai-vision-status', `⏳ Free-tier key detected — running multi-photo + local telemetry references on ${m}...`);
+              try {
+                data = await callGeminiModel(m, false);
+                candidate = data?.candidates?.[0];
+                rawText = candidate?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join('\n').trim();
+                webSources = [];
+                if (rawText) break;
+              } catch (innerErr) {
+                if (idx === modelsToTry.length - 1) throw innerErr;
+                continue;
+              }
             }
+            const isTransient = err.status === 503 || err.status === 429 || /high demand|overloaded|temporarily unavailable|try again/i.test(err.message);
+            if (!isTransient || idx === modelsToTry.length - 1) throw err;
           }
         }
 
         if (!rawText) {
-          const blockReason = data?.promptFeedback?.blockReason;
-          const finishReason = candidate?.finishReason;
-          const thoughtsUsed = data?.usageMetadata?.thoughtsTokenCount;
-          const details = [
-            blockReason ? `Block reason: ${blockReason}` : '',
-            finishReason ? `Finish reason: ${finishReason}` : '',
-            thoughtsUsed ? `Reasoning tokens used: ${thoughtsUsed}` : ''
-          ].filter(Boolean).join(' · ');
-          throw Error(`Empty response returned from Gemini API${details ? ' (' + details + ')' : ''}. Try switching to Gemini 3.8 Flash or Gemini 3.5 Flash-Lite in the dropdown.`);
+          throw Error('Empty response returned from Gemini API. Try switching to Gemini 3.8 Flash in the dropdown.');
         }
 
         lastAiFullDiagnosis = rawText;
         lastAiDiagnosisSummary = rawText.replace(/\*\*/g, '').slice(0, 320).replace(/\s+/g, ' ');
         lastAiSavedEntryId = null;
-        if (diagMediaKind === 'image' && diagMediaBase64) {
-          lastAiMediaDataUrl = `data:${diagMediaMime};base64,${diagMediaBase64}`;
-        } else if (diagMediaKind === 'video' && diagVideoFile && diagVideoFile.size <= 250 * 1024 * 1024) {
-          try {
-            const vidB64 = await readVideoAsBase64(diagVideoFile);
-            lastAiMediaDataUrl = `data:${vidB64.mime};base64,${vidB64.base64}`;
-          } catch (e) {
-            lastAiMediaDataUrl = '';
-          }
-        } else {
-          lastAiMediaDataUrl = '';
-        }
 
         const formattedHtml = esc(rawText)
           .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
           .replace(/\n/g, '<br>');
 
-        const modeTag = diagMediaKind === 'video' ? 'Video Walkthrough' : 'Photo';
+        const modeTag = diagMediaKind === 'video' ? 'Video Walkthrough' : `${diagPhotoItems.length}-Photo Multi-Angle`;
+        const refTags = [
+          webSources.length ? `🌐 Web Refs: ${webSources.join(', ')}` : (useWebRef ? '📚 Agronomy KB' : ''),
+          histRef.textBlock ? '📈 7-Day Telemetry' : '',
+          histRef.priorMediaParts.length ? `🖼️ ${histRef.priorMediaParts.length} Baseline Photo(s)` : ''
+        ].filter(Boolean);
+
         const autoSaveChecked = $('ai-autosave-journal')?.checked;
         let autoSaveNote = '';
         if (autoSaveChecked) {
           const savedId = await archiveAiDiagnosisToJournal(true);
           if (savedId) {
-            autoSaveNote = ` · 💾 Archived with ${diagMediaKind === 'video' ? 'video' : 'photo'} in Photo & Equipment Journal`;
+            autoSaveNote = ` · 💾 Archived ${diagMediaKind === 'video' ? 'video' : diagPhotoItems.length + ' photo(s)'} in Photo & Equipment Journal`;
           }
         }
 
         const resBox = $('ai-vision-result');
         resBox.innerHTML = `
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;border-bottom:1px solid #c5d6cd;padding-bottom:6px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;border-bottom:1px solid #c5d6cd;padding-bottom:6px;">
             <strong style="color:var(--ink);">🤖 AI ${modeTag} Diagnosis · ${esc(plantCtx.label)} <span class="mono sub">(${esc(usedModel)})</span></strong>
             <div style="display:flex;flex-wrap:wrap;gap:5px;">
-              <button type="button" id="btn-save-ai-journal" onclick="archiveAiDiagnosisToJournal(false)" style="font-size:11px;padding:3px 8px;min-height:28px;background:var(--wash);">${lastAiSavedEntryId ? '✅ Saved in Journal (View)' : '📸 Save Media + Diagnosis to Journal'}</button>
+              <button type="button" id="btn-save-ai-journal" onclick="archiveAiDiagnosisToJournal(false)" style="font-size:11px;padding:3px 8px;min-height:28px;background:var(--wash);">${lastAiSavedEntryId ? '✅ Saved in Journal (View)' : '📸 Save All Media + Report to Journal'}</button>
               <button type="button" onclick="sendAiDiagnosisToLog()" style="font-size:11px;padding:3px 8px;min-height:28px;">📋 Copy Note to Daily Log</button>
             </div>
           </div>
+          ${refTags.length ? `<div class="sub mono" style="font-size:11px;margin-bottom:8px;color:var(--calc-ink);font-weight:700;">References Used: ${esc(refTags.join(' · '))}</div>` : ''}
           <div style="line-height:1.45;">${formattedHtml}</div>
         `;
         resBox.hidden = false;
-        display('ai-vision-status', `✅ AI ${modeTag} analysis complete${autoSaveNote}.`);
+        display('ai-vision-status', `✅ AI ${modeTag} diagnosis complete${autoSaveNote}.`);
       } catch (err) {
         display('ai-vision-status', '❌ AI Vision failed: ' + err.message);
       } finally {
         btn.disabled = false;
       }
     }
-
 
     async function archiveAiDiagnosisToJournal(isAuto = false) {
       if (!lastAiFullDiagnosis) return null;
@@ -4364,7 +4786,7 @@
       try {
         const plantCtx = getSelectedPlantContext();
         const tentSpecs = getTentSpecSummary();
-        const modeTag = diagMediaKind === 'video' ? 'AI Video Diagnosis' : 'AI Photo Diagnosis';
+        const modeTag = diagMediaKind === 'video' ? 'AI Video Diagnosis' : `AI ${diagPhotoItems.length}-Photo Diagnosis`;
         const ph = $('diag-ph')?.value || '';
         const ecDelta = $('diag-ec')?.value || '';
         const vpd = $('diag-vpd')?.value || '';
@@ -4374,29 +4796,57 @@
         const headerLines = [
           `[${modeTag} · ${tentSpecs.shortTitle}]`,
           `Plant: ${plantCtx.label}`,
+          diagPhotoItems.length ? `Angles Captured: ${diagPhotoItems.map((x, i) => `#${i + 1} ${x.angle}`).join(' | ')}` : '',
           `Telemetry: pH ${ph} | EC Δ ${ecDelta} mS/cm | VPD ${vpd} kPa | Temp ${temp}°F | Canopy Zone: ${diagLoc}`,
           `Rule-Based Gatekeeper Match: ${ruleMatch}`,
           '----------------------------------------',
           lastAiFullDiagnosis.replace(/\*\*/g, '')
-        ].join('\n');
+        ].filter(Boolean).join('\n');
 
-        const entryId = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
-        const row = validateEntry({
-          id: entryId,
-          date: db.active,
-          type: 'Observation',
-          subject: plantCtx.label.slice(0, 120),
-          title: `${modeTag}: ${plantCtx.shortName} (${db.active})`.slice(0, 160),
-          notes: headerLines.slice(0, 10000),
-          photo: lastAiMediaDataUrl || ''
-        });
+        let firstEntryId = null;
 
-        await journalOp('readwrite', s => s.add(row));
-        lastAiSavedEntryId = entryId;
+        if (diagMediaKind === 'image' && diagPhotoItems.length > 0) {
+          for (let idx = 0; idx < diagPhotoItems.length; idx++) {
+            const item = diagPhotoItems[idx];
+            const entryId = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2);
+            if (idx === 0) firstEntryId = entryId;
+            const row = validateEntry({
+              id: entryId,
+              date: db.active,
+              type: 'Observation',
+              subject: plantCtx.label.slice(0, 120),
+              title: `${modeTag} [Angle ${idx + 1}/${diagPhotoItems.length}: ${item.angle}] — ${plantCtx.shortName}`.slice(0, 160),
+              notes: (idx === 0 ? headerLines : `Angle ${idx + 1}/${diagPhotoItems.length} (${item.angle}) from multi-angle diagnostic session on ${db.active}.\n\n${headerLines}`).slice(0, 10000),
+              photo: item.dataUrl || ''
+            });
+            await journalOp('readwrite', s => s.add(row));
+          }
+        } else {
+          let vidDataUrl = '';
+          if (diagMediaKind === 'video' && diagVideoFile && diagVideoFile.size <= 250 * 1024 * 1024) {
+            try {
+              const vidB64 = await readVideoAsBase64(diagVideoFile);
+              vidDataUrl = `data:${vidB64.mime};base64,${vidB64.base64}`;
+            } catch (e) {}
+          }
+          const entryId = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+          firstEntryId = entryId;
+          const row = validateEntry({
+            id: entryId,
+            date: db.active,
+            type: 'Observation',
+            subject: plantCtx.label.slice(0, 120),
+            title: `${modeTag}: ${plantCtx.shortName} (${db.active})`.slice(0, 160),
+            notes: headerLines.slice(0, 10000),
+            photo: vidDataUrl
+          });
+          await journalOp('readwrite', s => s.add(row));
+        }
 
-        // Also stamp a concise link note into today's Daily Log Section 06 so both logs stay connected
+        lastAiSavedEntryId = firstEntryId;
+
         const prefix = plantCtx.val === 'all' ? '[AI Vision]' : `[AI Vision · ${plantCtx.shortName}]`;
-        const logStamp = `${prefix} ${lastAiDiagnosisSummary} (Full report + ${diagMediaKind === 'video' ? 'video' : 'photo'} archived in Photo & Equipment Journal)`;
+        const logStamp = `${prefix} ${lastAiDiagnosisSummary} (${diagMediaKind === 'video' ? 'Video' : diagPhotoItems.length + ' photos'} + full report archived in Journal)`;
         const prevExtra = (rec.fields['note-extra'] || '').trim();
         if (!prevExtra.includes(lastAiDiagnosisSummary.slice(0, 60))) {
           rec.fields['note-extra'] = prevExtra ? `${prevExtra}\n${logStamp}` : logStamp;
@@ -4406,9 +4856,9 @@
         const btn = $('btn-save-ai-journal');
         if (btn) btn.textContent = '✅ Saved in Journal (View)';
         if (!isAuto) {
-          setStatus(`Saved ${diagMediaKind === 'video' ? 'video' : 'photo'} + full AI diagnosis to Photo & Equipment Journal.`);
+          setStatus(`Saved ${diagMediaKind === 'video' ? 'video' : diagPhotoItems.length + ' photo(s)'} + full AI diagnosis to Photo & Equipment Journal.`);
         }
-        return entryId;
+        return firstEntryId;
       } catch (err) {
         if (!isAuto) display('ai-vision-status', '⚠️ Could not archive to Journal: ' + err.message);
         return null;
@@ -4418,7 +4868,7 @@
     function sendAiDiagnosisToLog() {
       if (!lastAiDiagnosisSummary) return;
       const plantCtx = getSelectedPlantContext();
-      const tag = diagMediaKind === 'video' ? 'AI Video' : 'AI Vision';
+      const tag = diagMediaKind === 'video' ? 'AI Video' : `AI ${diagPhotoItems.length}-Photo`;
       const prefix = plantCtx.val === 'all' ? `[${tag}]` : `[${tag} · ${plantCtx.shortName}]`;
       const prevExtra = (rec.fields['note-extra'] || '').trim();
       const entry = `${prefix} ${lastAiDiagnosisSummary}`;
