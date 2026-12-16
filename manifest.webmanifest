@@ -1,6 +1,6 @@
 {
   "id": "./",
-  "name": "Hydro Studio Elite v10.7",
+  "name": "Hydro Studio Elite v10.7 Dark Comfort",
   "short_name": "Hydro Studio",
   "start_url": "./index.html",
   "scope": "./",
@@ -8,17 +8,7 @@
   "background_color": "#081016",
   "theme_color": "#0a141b",
   "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
